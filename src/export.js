@@ -1,5 +1,4 @@
 import {Output,BufferTarget,Mp4OutputFormat,WebMOutputFormat,CanvasSource,AudioBufferSource,canEncodeAudio,canEncodeVideo} from 'mediabunny';
-import {registerAacEncoder} from '@mediabunny/aac-encoder';
 import {FPS} from './story.js';
 let softwareAac=false;
 const timing=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -7,7 +6,10 @@ export const bitrateFor=width=>width>=1080?9_600_000:width>=720?5_900_000:3_250_
 export async function encoderFor(width,withAudio=true){
   const options={width,height:width*16/9,bitrate:bitrateFor(width),frameRate:FPS};
   if(await canEncodeVideo('avc',options)){
-    if(withAudio&&!softwareAac&&!(await canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:160000}))){registerAacEncoder();softwareAac=true}
+    if(withAudio&&!softwareAac&&!(await canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:160000}))){
+      const {registerAacEncoder}=await import('@mediabunny/aac-encoder');
+      registerAacEncoder();softwareAac=true;
+    }
     return {ext:'mp4',video:'avc',audio:'aac',type:'video/mp4'};
   }
   for(const codec of ['vp9','vp8']){

@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { readFile,writeFile,mkdir,readdir } from 'node:fs/promises';
+import { readFile,writeFile,mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {watch} from 'node:fs';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -9,6 +9,10 @@ const data=async(p,type)=>'data:'+type+';base64,'+await readFile('assets/'+p,'ba
 async function compile(){
   const legal=['THIRD_PARTY.md','engine/LICENSE','licenses/Three-LICENSE.txt','licenses/Mediabunny-LICENSE.txt','licenses/AAC-LICENSE.txt','licenses/ffmpeg/COPYING.LGPLv2.1','licenses/ffmpeg/LICENSE.md','licenses/Noto-LICENSE.txt','licenses/MeloTTS-LICENSE.txt'];
   const copyright=(await Promise.all(legal.map(async p=>p+'\n\n'+await text(p)))).join('\n\n------------\n\n');
+  if(process.argv.includes('--pages')){
+    const {buildPages}=await import('./pages.mjs');
+    return buildPages(copyright);
+  }
   const compiled=await build({entryPoints:['src/app.js'],outfile:'studio.js',bundle:true,format:'iife',platform:'browser',target:['es2022'],write:false,minify:true,charset:'utf8',define:{LICENSE_TEXT:JSON.stringify(copyright)},legalComments:'inline'});
   const code=compiled.outputFiles[0].text.replaceAll(/<\/script/gi,'<\\/script');
   const css=(await text('src/style.css')).replace('__FONT__',await data('town.woff2','font/woff2'));

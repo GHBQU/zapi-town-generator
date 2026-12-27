@@ -1,9 +1,8 @@
 import {slots,roll,normalizeStory,firstStory,baseLines,plan,FPS} from './story.js';
 import bank from '../assets/voices.json';
 import {Movie} from './movie.js';
-import {Sound,mixTrack} from './audio.js';
+import {Sound,mixTrack,prepareNarration} from './audio.js';
 import {icon,icons} from './icons.js';
-import {encoderFor,encode} from './export.js';
 import {contentRows,el,chooser,guide,toast,Modal,optionsPanel,scriptPanel,shelf,escapeHTML} from './ui.js';
 import {Library,projectKey} from './library.js';
 
@@ -57,8 +56,18 @@ function controls(isOn){
   el('play').innerHTML=icon(isOn?'pause':cursor>=current.seconds?'back':'play',isOn?19:23);el('play').ariaLabel=name;el('play').title=name+'（空格）';
   el('tapPlay').ariaLabel=name+'短片';
 }
+let warmTimer;
+function prepare(){
+  clearTimeout(warmTimer);
+  if(project.prefs.narration)warmTimer=setTimeout(()=>prepareNarration(current),450);
+}
 function audioTrack(){
-  if(!mix)mix=mixTrack(current,project.prefs).catch(err=>{mix=null;throw err});return mix;
+  if(!mix){
+    const pending=mixTrack(current,project.prefs);
+    pending.catch(()=>{if(mix===pending)mix=null});
+    mix=pending;
+  }
+  return mix;
 }
 function stop(){
   queued++;playing=false;sound.stop();cancelAnimationFrame(frameId);controls(false);
@@ -74,10 +83,12 @@ async function play(){
   if(!ready||busy||modal.dialog.open)return;
   if(cursor>=current.seconds-.008){cursor=0;draw()}
   const token=++queued;playing=true;controls(true);
+  const waiting=setTimeout(()=>{if(token===queued)toast('正在载入本段旁白…',1800)},750);
   try{
     const [buf]=await Promise.all([audioTrack(),sound.unlock()]);if(token!==queued||!playing)return;
     sound.play(buf,cursor);
   }catch(e){if(token!==queued)return;console.error(e);toast('暂时无法播放声音，正在静音预览。')}
+  finally{clearTimeout(waiting)}
   if(token!==queued)return;origin=performance.now()-cursor*1000;tick();
 }
 function togglePlay(animate=false){
@@ -112,7 +123,7 @@ function replace(next,{remember=true,position=0}={}){
   project=next;key=newKey;dropOutput();mix=null;cover='';
   current=plan(project.story,project.edits,bank);
   cursor=position==='end'?current.beats[8].start:Math.min(current.seconds,Math.max(0,position));
-  syncRows(changed);draw();controls(false);
+  syncRows(changed);draw();controls(false);prepare();
   if(resume)play();
 }
 function chooseStory(story){
@@ -172,7 +183,15 @@ async function renderOut(){
   try{
     const resume=sound.unlock().catch(()=>null);
     if(navigator.wakeLock?.request){try{wake=await navigator.wakeLock.request('screen')}catch{}}
-    const buf=await audioTrack(),profile=await encoderFor(width,!!buf);
+    // Download the encoder only when exporting on Pages. The single-file
+    // version resolves both dynamic imports from its embedded bundle.
+    const interrupted=new Promise((_,reject)=>{
+      ctrl.signal.addEventListener('abort',()=>reject(ctrl.signal.reason),{once:true});
+    });
+    ctrl.signal.throwIfAborted();
+    const codec=import('./export.js').catch(()=>{throw new Error('无法加载视频编码器，请检查网络并刷新网页后重试。')});
+    const [buf,{encode,encoderFor}]=await Promise.race([Promise.all([audioTrack(),codec]),interrupted]);
+    const profile=await Promise.race([encoderFor(width,!!buf),interrupted]);
     if(profile.recorder)await resume;
     const detail=`${profile.ext.toUpperCase()} · ${width} × ${width*16/9} · 请保持页面打开`;
     const progress=r=>{
@@ -242,12 +261,12 @@ function events(){
 async function init(){
   syncRows();syncTime();const read=library.read().then(syncHeader);
   try{
-    await document.fonts.load('900 58px Town','在扎啤小镇');await document.fonts.ready;
-    movie=new Movie(el('movie'));draw();events();ready=true;el('loading').hidden=true;
+    await document.fonts.load('900 58px Town','在扎啤小镇').catch(()=>{});await document.fonts.ready;
+    movie=new Movie(el('movie'));draw();events();ready=true;el('loading').hidden=true;el('app').inert=false;prepare();
     movie.onRestore=()=>{stop();if(!busy)draw()};
     await read;
   }catch(e){
-    console.error(e);el('loading').innerHTML='<strong>浏览器暂时无法显示 3D 画面</strong><span>请使用支持 WebGL 2 的 Chrome 或 Edge</span><button class="button primary" id="retry">重新载入</button>';
+    console.error(e);el('app').inert=false;el('loading').classList.remove('boot');el('loading').innerHTML='<strong>浏览器暂时无法显示 3D 画面</strong><span>请使用支持 WebGL 2 的 Chrome 或 Edge</span><button class="button primary" id="retry">重新载入</button>';
     el('retry').onclick=()=>location.reload();
     el('help').onclick=()=>guide(modal);
   }

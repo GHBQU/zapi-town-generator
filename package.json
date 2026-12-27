@@ -10,7 +10,8 @@
     "start": "node tools/serve.mjs",
     "test": "node --test test/*.test.mjs",
     "motion": "python3 tools/motion.py",
-    "deploy": "npm test && npm run build && node tools/deploy.mjs"
+    "build:pages": "node tools/build.mjs --pages && node test/pages.mjs",
+    "deploy": "npm test && npm run build:pages && node tools/deploy.mjs"
   },
   "dependencies": {
     "three": "0.180.0",

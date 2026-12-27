@@ -1,0 +1,7 @@
+/* Only used while the GitHub Pages module and font are in flight. */
+#app[inert]{cursor:progress}
+#loading.boot{background:#ffeba6 url(__POSTER__) center/cover no-repeat;justify-content:flex-start;padding-top:5%}
+#loading.boot span{display:flex;align-items:center;gap:7px;background:#fffdf3f2;color:#41291a;border:1px solid #482c1945;box-shadow:0 2px 5px #44281c18;border-radius:24px;padding:6px 13px;font-size:13px}
+#loading.boot span::before{content:'';width:11px;height:11px;border-radius:100%;border:2px solid #efbd4f;border-top-color:#5c391e;animation:load-ring .85s infinite linear}
+@keyframes load-ring{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#loading.boot span::before{animation:none}}

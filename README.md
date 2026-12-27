@@ -46,7 +46,9 @@ npm start
 
 ### 发布到 GitHub Pages
 
-本仓库从 `gh-pages` 分支的根目录发布。源码在 `main`，两个分支分开保存。已配置该分支的维护者可以在干净的源码工作区运行 `npm run deploy`，脚本会先测试和构建，再把单页和 `.nojekyll` 正常推送到当前仓库的发布分支。首次部署也可直接将 `dist/index.html` 和空的 `.nojekyll` 放入发布分支根目录，在仓库的 Settings → Pages 中选择该分支。
+运行 `npm run build:pages` 生成 `dist/pages/`。在线版先显示封面和初始选项，再按需加载同一站点的预录旁白、缩略图与编码器。自定义文字和录音始终保留在本机。用静态服务器提供整个目录即可运行，例如执行 `python3 -m http.server 4178 --bind 127.0.0.1 --directory dist/pages` 后打开 [网页预览](http://127.0.0.1:4178/)。完全断网使用请下载上面的单文件版。
+
+本仓库从 `gh-pages` 分支的根目录发布，源码在 `main`。维护者可在提交更改后执行 `npm run deploy`。它会先测试、构建和检查资源，再将 `index.html`、`static/` 和 `.nojekyll` 推送到 `origin` 的发布分支。首次部署请在仓库的 Settings → Pages 中选择该分支和根目录。
 
 ## 来源与致谢
 

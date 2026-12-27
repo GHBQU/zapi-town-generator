@@ -1,27 +1,12 @@
+import {renderRows,btn,renderTile} from './rows.js';
 import {icon} from './icons.js';
 import art from '../assets/art.json';
 import {cast,places,rules,endings,slots,beatNames,bare} from './story.js';
 import {unpack,convertAudio} from './audio.js';
 export const el=id=>document.getElementById(id);
 export const escapeHTML=str=>String(str).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const tile=(kind,item)=>`<span class="tile ${kind}" data-id="${item.id}" style="background-color:${item.color}"><img alt="" draggable="false" src="${art[item.id]}"></span>`;
-export function btn(key,title,img,cls='',attr='',size=21){
-  return `<button data-btn="${key}" class="square-btn ${cls}" aria-label="${title}" title="${title}" ${attr}>${icon(img,size)}</button>`;
-}
-export function contentRows(s,locked){
-  return slots.map(({key,label,items})=>{
-    const item=items[s[key]],held=locked.includes(key);
-    return `<div class="slot" id="slot-${key}" data-key="${key}" data-locked="${held}">
-      <button class="pick" data-btn="choose" aria-label="选择${label}，当前${item.name}" aria-haspopup="dialog">
-       ${tile(key,item)}<span class="field"><small>${label}</small><strong><span>${item.name}</span>${icon('down',17)}</strong></span>
-      </button>
-      <div class="slot-ops">
-        ${btn('shuffle','随机更换'+label,'dice','single',held?'disabled':'',23)}
-        ${btn('lock',(held?'解锁':'锁定')+label,held?'lock':'unlock','latch',`aria-pressed="${held}"`,21)}
-      </div>
-    </div>`;
-  }).join('');
-}
+export const contentRows=(story,locks)=>renderRows(story,locks,art);
+const tile=(kind,item)=>renderTile(kind,item,art);
 let timer;
 export function toast(message,ms=2300){
   clearTimeout(timer);el('snack').textContent=message;el('snack').classList.add('show');timer=setTimeout(()=>el('snack').classList.remove('show'),ms);
@@ -66,7 +51,7 @@ export function guide(modal){
    ['下载竖屏短片','在“视频设置”选画质、配音和字幕，点“下载视频”即可导出。推荐使用 Chrome 或 Edge，编码期间请保持页面打开。'],
   ];
   modal.open('使用帮助',`<div class="guide">${steps.map(([head,msg])=>`<div class="help-line"><div><h3>${head}</h3><p class="note">${msg}</p></div></div>`).join('')}</div>
-   <div class="credit">所有动画、混音与导出都在当前浏览器完成，无需登录或大语言模型。收藏和录音只保存在本机当前浏览器，清除网站数据或移动单页文件可能使记录不可用。<br>动作引擎来自 <a href="https://github.com/CocajolaOffical/town-story-engine" target="_blank" rel="noopener">Town Story Engine</a>，角色和场景为原创。<br><button class="text-btn" data-btn="credits">开源组件与许可 ${icon('right',15)}</button></div>`,{action:name=>{if(name==='credits')modal.open('开源组件与许可','<div class="note">本页面使用 Town Story Engine 的动作与弹簧模拟代码、Three.js、Mediabunny、FFmpeg AAC 编码器、Noto Sans SC 字体，以及用 MeloTTS 预先制作的中文旁白。完整许可随本页保存。</div><button class="button re-download" data-btn="licenses">下载许可文本</button>',{action:n=>{if(n==='licenses'){const a=document.createElement('a');const link=URL.createObjectURL(new Blob([LICENSE_TEXT],{type:'text/plain;charset=UTF-8'}));a.href=link;a.download='开源组件许可.txt';a.click();setTimeout(()=>URL.revokeObjectURL(link),5000)}}})}});
+   <div class="credit">所有动画、混音与导出都在当前浏览器完成，无需登录或大语言模型。收藏和录音只保存在本机当前浏览器，清除网站数据或移动单页文件可能使记录不可用。<br><a href="https://github.com/GHBQU/zapi-town-generator" target="_blank" rel="noopener">GitHub 源码</a> · <a href="https://github.com/GHBQU/zapi-town-generator/releases/latest/download/zapi-town.html" target="_blank" rel="noopener">下载离线版</a><br>动作引擎来自 <a href="https://github.com/CocajolaOffical/town-story-engine" target="_blank" rel="noopener">Town Story Engine</a>，角色和场景为原创。<br><button class="text-btn" data-btn="credits">开源组件与许可 ${icon('right',15)}</button></div>`,{action:name=>{if(name==='credits')modal.open('开源组件与许可','<div class="note">本页面使用 Town Story Engine 的动作与弹簧模拟代码、Three.js、Mediabunny、FFmpeg AAC 编码器、Noto Sans SC 字体，以及用 MeloTTS 预先制作的中文旁白。完整许可随本页保存。</div><button class="button re-download" data-btn="licenses">下载许可文本</button>',{action:n=>{if(n==='licenses'){const a=document.createElement('a');const link=URL.createObjectURL(new Blob([LICENSE_TEXT],{type:'text/plain;charset=UTF-8'}));a.href=link;a.download='开源组件许可.txt';a.click();setTimeout(()=>URL.revokeObjectURL(link),5000)}}})}});
 }
 export function optionsPanel(modal,prefs,save){
   let choice={...prefs};

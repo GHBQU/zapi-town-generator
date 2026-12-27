@@ -13,11 +13,30 @@ export function convertAudio(buf){
   for(let j=0;j<n;j++)pcm[j]=Math.round(a[Math.floor(j*stride)]*gain*32767);
   return {pcm:base64of(new Uint8Array(pcm.buffer)),duration:n/24000};
 }
+// The standalone build carries MP3s inline. Pages fetches only the original
+// prerecorded clips in the current story, never the user's script or recording.
+const samples=new WeakMap();
+async function loadClip(audio){
+  if(!samples.has(audio)){
+    const request=fetch(audio.url,{cache:'force-cache',signal:AbortSignal.timeout?.(45000)})
+      .then(response=>{
+        if(!response.ok)throw new Error('旁白素材暂时无法加载，请检查网络后重试。');
+        return response.arrayBuffer();
+      }).catch(()=>{samples.delete(audio);throw new Error('旁白素材暂时无法加载，请检查网络后重试，或关闭中文旁白。')});
+    samples.set(audio,request);
+  }
+  return samples.get(audio);
+}
+export function prepareNarration(plan){
+  for(const {audio} of plan.beats)if(audio?.url)loadClip(audio).catch(()=>{});
+}
 export function unpack(audio,context){
   if(decoded.has(audio))return decoded.get(audio);
   const job=(async()=>{
     if(audio.pcm){const pcm=new Int16Array(toBytes(audio.pcm));const b=context.createBuffer(1,pcm.length,24000);const v=b.getChannelData(0);for(let i=0;i<pcm.length;i++)v[i]=pcm[i]/32768;return b}
-    return context.decodeAudioData(toBytes(audio.mp3));
+    // Decoding transfers the ArrayBuffer. Keep the cached bytes for subsequent plays.
+    const source=audio.url?(await loadClip(audio)).slice(0):toBytes(audio.mp3);
+    return context.decodeAudioData(source);
   })();
   decoded.set(audio,job);job.catch(()=>decoded.delete(audio));return job;
 }

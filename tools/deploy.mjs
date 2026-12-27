@@ -1,6 +1,6 @@
-// Publish only the self-contained page. Never check out or force-push a branch.
+// Publish only built Pages files. Never check out or force-push a branch.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -17,17 +17,22 @@ if (exists) {
   git(['fetch', '--no-tags', 'origin', ref]);
   parent = git(['rev-parse', 'FETCH_HEAD']);
   const files = git(['ls-tree', '--name-only', parent]).split('\n');
-  if (files.some(name => !['index.html', '.nojekyll'].includes(name))) {
+  if (files.some(name => !['index.html', '.nojekyll', 'static'].includes(name))) {
     throw new Error('gh-pages 分支包含其他文件，已停止发布以保留现有内容。');
   }
 }
-const blob = contents => git(['hash-object', '-w', '--stdin'], contents);
-const page = readFileSync(new URL('../dist/index.html', import.meta.url));
-const tree = git(['mktree'], [
-  '100644 blob ' + blob('') + '\t.nojekyll',
-  '100644 blob ' + blob(page) + '\tindex.html',
-  '',
-].join('\n'));
+// Assemble a tree from a fresh build without modifying the source index.
+const files = readdirSync(new URL('../dist/pages/static/', import.meta.url), {withFileTypes:true})
+  .filter(item => item.isFile() && /^[a-z0-9_-]+-[a-z0-9]+\.(webp|woff2|svg|js|mp3)$/i.test(item.name))
+  .map(item => item.name).sort();
+const paths = ['.nojekyll', 'index.html', ...files.map(name=>'static/'+name)];
+const hashes = git(['hash-object','-w','--no-filters','--stdin-paths'],
+  paths.map(name=>'dist/pages/'+name+'\n').join('')).split('\n');
+if (hashes.length!==paths.length) throw new Error('网页文件未完整写入 Git。');
+const blob = (hash,name) => '100644 blob '+hash+'\t'+name+'\n';
+const assets = git(['mktree'], files.map((name,i)=>blob(hashes[i+2],name)).join(''));
+const tree = git(['mktree'], blob(hashes[0],'.nojekyll')+blob(hashes[1],'index.html')+
+  '040000 tree '+assets+'\tstatic\n');
 if (parent && git(['rev-parse', parent + '^{tree}']) === tree) {
   console.log('网页内容没有变化。');
 } else {
