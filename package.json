@@ -1,0 +1,28 @@
+{
+  "name": "zapi-town-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "扎啤小镇生成器 · 浏览器本地动画工坊",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --watch",
+    "start": "node tools/serve.mjs",
+    "test": "node --test test/*.test.mjs",
+    "motion": "python3 tools/motion.py",
+    "deploy": "npm test && npm run build && node tools/deploy.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "mediabunny": "1.66.8",
+    "@mediabunny/aac-encoder": "1.66.8"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "homepage": "https://ghbqu.github.io/zapi-town-generator/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GHBQU/zapi-town-generator.git"
+  }
+}

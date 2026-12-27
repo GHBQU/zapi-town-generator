@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#fff8de">
+ <meta name="description" content="选主角、配场景、抽一条奇怪的小镇规则，再来个反转。打开即用的扎啤小镇动画短片生成器。">
+ <title>扎啤小镇生成器 · 小镇放映室</title>
+ <link rel="icon" type="image/svg+xml" href="__MUG__">
+ <style>__STYLE__</style>
+</head>
+<body>
+<div id="app">
+ <div class="backdrop" aria-hidden="true">
+  <div class="paper"></div>
+  <svg class="clouds" viewBox="0 0 1600 850" preserveAspectRatio="none" shape-rendering="crispEdges">
+    <defs><g id="cloud"><path fill="#f7e7bc" d="M0 32h14V19h24V7h16V-6h45V4h17v14h17v9h21v13H0z"/><path fill="#fffef8" d="M0 24h14V12h24V1h16v-13h45V0h17v13h17v9h21v11H0z"/></g></defs>
+    <use href="#cloud" transform="translate(-22 207) scale(1.04)"/><use href="#cloud" transform="translate(191 372) scale(.47)"/>
+    <use href="#cloud" transform="translate(1287 232) scale(1.12)"/><use href="#cloud" transform="translate(1514 413) scale(.95)"/>
+    <use href="#cloud" transform="translate(1003 64) scale(.59)"/><use href="#cloud" transform="translate(512 88) scale(.64)"/>
+    <path d="M180 156v25m-12-13h25M1481 277v23m-12-12h24M1292 464v19m-10-9h20M78 444v22m-11-11h22" stroke="#ffcb56" stroke-width="7"/><path d="M209 185h8v8h-8zm1222 5h10v10h-10zM110 421h8v8h-8z" fill="#ffd16f"/>
+  </svg>
+  <img class="land" src="__LAND__" alt="">
+ </div>
+ <header class="topbar">
+  <div class="brand"><img src="__MUG__" alt=""><span>扎啤小镇</span></div>
+  <nav aria-label="导航">
+   <button class="navbtn" id="shelf"><i data-i="folder" data-size="21"></i>我的作品<span id="savedDot" hidden></span></button>
+   <button class="navbtn helpbtn" id="help" aria-label="使用帮助"><i data-i="help" data-size="21"></i><span>使用帮助</span></button>
+  </nav>
+ </header>
+ <main class="studio" aria-label="动画短片工作台">
+  <section class="intro">
+   <h1><span>扎啤小镇</span>生成器<svg viewBox="0 0 42 42" aria-hidden="true"><path d="m7 21 7-16m5 21L33 13m-8 24 13-4" stroke="#f4a220" stroke-width="6.2" fill="none" stroke-linecap="round"/></svg></h1>
+   <p>搭配故事元素，生成你的小镇动画短片</p>
+  </section>
+  <section class="preview" aria-label="短片预览">
+   <div class="stage" id="stage">
+    <div class="frame" id="frame">
+     <canvas id="movie" width="540" height="960" aria-label="竖屏小镇动画预览">你的浏览器不支持画布</canvas>
+     <button id="tapPlay" aria-label="播放短片" tabindex="-1"></button>
+     <div id="loading"><img src="__MUG__" alt=""><span>小镇布景中…</span></div>
+     <button id="bookmark" aria-label="收藏到我的作品" title="收藏到我的作品"><i data-i="bookmark"></i></button>
+     <div class="player-controls">
+      <div class="timeline"><input id="seek" type="range" step="0.001" min="0" max="1" value="0" aria-label="播放进度"></div>
+      <div class="transport"><button id="play" aria-label="播放" title="播放（空格）"><i data-i="play" data-size="23"></i></button>
+       <span class="time"><span id="elapsed">00:00</span><span class="slash">/</span><span id="duration">00:00</span></span>
+       <div class="spacer"></div>
+       <button id="mute" aria-label="预览静音" title="预览静音"><i data-i="volume"></i></button>
+       <button id="screen" aria-label="全屏预览" title="全屏预览"><i data-i="expand" data-size="24"></i></button>
+      </div>
+     </div>
+     <div id="feedback" hidden></div>
+    </div>
+   </div>
+   <svg class="glint" viewBox="0 0 82 95" aria-hidden="true"><g fill="#ffce33" stroke="#472e1b" stroke-width="3.8" stroke-linejoin="round"><path d="M48 7q0 26 24 35-24 6-29 33Q40 50 18 42 43 32 48 7Z"/><path d="M14 62q1 10 12 13-9 2-12 13Q12 78 3 75q9-2 11-13" stroke-width="3"/></g><path d="m46 32-7 8" stroke="#fff7ab" stroke-width="4.5" stroke-linecap="round"/></svg>
+  </section>
+  <section class="editor" aria-label="故事元素">
+    <div id="slots"></div>
+    <div class="toolbar"><button class="text-btn" id="script"><i data-i="pen" data-size="18"></i>编辑台词</button><span class="sep"></span><button class="text-btn" id="settings"><i data-i="settings" data-size="19"></i>视频设置</button>
+     <div class="spacer"></div><button class="text-btn history" id="undo" title="撤销" aria-label="撤销" disabled><i data-i="undo" data-size="19"></i></button><button class="text-btn history" id="redo" title="重做" aria-label="重做" disabled><i data-i="redo" data-size="19"></i></button>
+    </div>
+  </section>
+  <div class="actions"><button id="random" class="button primary"><i data-i="diceBig" data-size="26"></i><span>随机一下</span></button><button id="download" class="button dark"><i data-i="download" data-size="24"></i>下载视频</button></div>
+ </main>
+</div>
+<dialog id="modal" aria-labelledby="dialogtitle"><div class="dialog-shell" id="shell"></div></dialog>
+<div id="snack" role="status" aria-live="polite"></div>
+<noscript>请在浏览器里启用 JavaScript 后打开小镇。</noscript>
+<script>__CODE__</script>
+</body></html>
